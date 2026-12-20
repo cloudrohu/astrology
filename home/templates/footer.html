@@ -1,0 +1,67 @@
+{% load static %}
+
+<!-- FOOETR START HERE -->
+<footer class="bg-gray-500 text-gray-300">
+  <div class="max-w-7xl mx-auto px-5 py-12 grid md:grid-cols-4 gap-8">
+
+    <!-- Logo & About -->
+    <div>
+      <a href="/" class="flex items-center space-x-2 text-white text-2xl font-bold">
+        <i class="fa-solid fa-gem text-indigo-500"></i>
+        <span><img src="{{rs.logo.url}}" alt="" class="h-20 w-28 rounded ml-1"></span>
+      </a>
+      <p class="mt-3 text-sm text-gray-400">
+        Delivering quality products & support since 2025. Your satisfaction is our priority.
+      </p>
+    </div>
+
+    <!-- Quick Links -->
+    <div>
+      <h3 class="text-white font-semibold text-lg mb-3">Quick Links</h3>
+      <ul class="space-y-2">
+        <li><a href="/" class="hover:text-white transition">Home</a></li>
+        <li><a href="{% url "aboutus" %}" class="hover:text-white transition">About Us</a></li>
+        <li><a href="{% url "contactus" %}" class="hover:text-white transition">Contact</a></li>
+      </ul>
+    </div>
+
+    <!-- Customer Support -->
+    <div>
+      <h3 class="text-white font-semibold text-lg mb-3">Support</h3>
+      <ul class="space-y-2">
+        <li><a class="hover:text-white transition">Help Center</a></li>
+        <li><a class="hover:text-white transition">Shipping & Returns</a></li>
+        <li><a class="hover:text-white transition">Privacy Policy</a></li>
+        <li><a class="hover:text-white transition">Terms of Service</a></li>
+      </ul>
+    </div>
+
+    <!-- Newsletter -->
+    <div>
+      <h3 class="text-white font-semibold text-lg mb-3">Stay Updated</h3>
+      <p class="text-gray-400 text-sm mb-3">Subscribe to our newsletter for latest offers.</p>
+      <form class="flex">
+        <input type="email" placeholder="Your email" class="w-full px-3 py-2 rounded-l-md focus:outline-none text-gray-900">
+        <button class="bg-indigo-600 px-4 rounded-r-md hover:bg-indigo-700 transition">
+          <i class="fa-solid fa-paper-plane text-white"></i>
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="border-t border-gray-700 mt-8">
+    <div class="max-w-7xl mx-auto px-5 py-6 flex flex-col md:flex-row justify-between items-center">
+      <p class="text-sm text-gray-400">&copy; 2025 {{rs.title}}. All Rights Reserved.</p>
+      <div class="flex space-x-4 mt-4 md:mt-0">
+        <a class="hover:text-white"><i class="fab fa-facebook-f"></i></a>
+        <a class="hover:text-white"><i class="fab fa-twitter"></i></a>
+        <a class="hover:text-white"><i class="fab fa-instagram"></i></a>
+        <a class="hover:text-white"><i class="fab fa-linkedin-in"></i></a>
+      </div>
+    </div>
+  </div>
+</footer>
+<!-- FOOETR START HERE -->
+

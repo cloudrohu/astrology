@@ -1,469 +1,615 @@
-<!-- HEADER -->
-{% load static %}
-{% load mptt_tags %}
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = { theme: { extend: {
+    colors: {
+      ink: 'rgb(var(--ink) / <alpha-value>)', cream: 'rgb(var(--cream) / <alpha-value>)',
+      strip: 'rgb(var(--strip) / <alpha-value>)', gold: 'rgb(var(--gold) / <alpha-value>)', clay: 'rgb(var(--clay) / <alpha-value>)'
+    },
+    fontFamily: { serif: ['"Cormorant Garamond"', 'Georgia', 'serif'], sans: ['Inter', 'system-ui', 'sans-serif'] }
+  } } }
+</script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  :root { --ink: 38 32 27; --cream: 248 245 238; --strip: 250 248 244; --gold: 184 146 74; --clay: 154 123 90; }
+  /* scroll behaviour */
+  #strip, #announce { overflow: hidden; transition: max-height .25s ease; }
+  #strip { max-height: 64px; } #announce { max-height: 40px; }
+  header.strip-hidden #strip { max-height: 0; border-bottom-width: 0; }
+  header.is-scrolled #announce { max-height: 0; }
+  .main-bar, .logo-img { transition: height .25s ease; }
+  @media (min-width: 768px) { header.is-scrolled .main-bar { height: 72px; } }
+  @media (min-width: 1024px) { header.is-scrolled .main-bar { height: 76px; } header.is-scrolled .logo-img { height: 56px; } }
+  @media (prefers-reduced-motion: reduce) { #strip, #announce, .main-bar, .logo-img { transition: none; } }
+  .search-btn { background-color: rgb(var(--ink)); color: rgb(var(--cream)); }
+  @media (min-width: 768px) { #searchBtn { display: none !important; } }
+</style>
 
-<!-- NAVBAR START HERE -->
-{% for rs in setting %}
+<header class="sticky top-0 z-40 w-full">
 
+  <!-- ANNOUNCEMENT BAR -->
+  <div id="announce" class="bg-ink text-cream text-xs sm:text-[13px]">
+    <div class="relative mx-auto max-w-7xl px-10 h-9 flex items-center justify-center">
+      <p id="announceText" class="truncate text-center">Free shipping on orders above ₹999</p>
+      <button id="announceClose" type="button" aria-label="Dismiss announcement" class="absolute right-2 sm:right-4 p-1.5 rounded hover:bg-white/10">
+        <i class="fa-solid fa-xmark text-xs " aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
 
-<header>
-      <!-- Top Delivery Bar -->
-        <div class="bg-teal-700 text-white flex items-center justify-center gap-3 py-2 px-4 text-sm">
-      
-                  <a href="/">
-                    <img src="{{rs.logo.url}}" alt="woodflix" class="h-9 lg:hidden lg:12 rounded-lg">
-                  </a>
+  <!-- MAIN BAR -->
+  <div class="bg-cream border-b border-stone-200/70">
+    <div class="mx-auto max-w-7xl main-bar px-3 sm:px-6 lg:px-8 h-16 md:h-20 lg:h-[100px] flex items-center justify-between gap-2 md:gap-6">
 
-      
-            <div class="flex items-center gap-4 ml-auto">
+      <!-- Logo (IMG) -->
+      <a href="/" class="shrink-0" aria-label="{{rs.title}} – home">
+        <img src="{{rs.logo.url}}" alt="{{rs.title}}" class="logo-img h-11 sm:h-12 md:h-14 lg:h-[88px] w-auto mix-blend-multiply">
+      </a>
 
-            <!-- Cart Button -->
-            <div id="cart-btn" class="flex flex-col items-center cursor-pointer relative">
-                <img src="{% static '' %}assets/images/icons/shopping-cart-outline-svgrepo-com.svg" class="h-8 w-8" alt="">
-                <span class="text-black font-medium">Cart</span>
-                <span id="cart-count" class="absolute -top-2 -right-2 bg-red-600 text-white text-xs px-2 py-0.5 rounded-full"> {{ request.user.shopcart_set.count }}</span>
-            </div>
+      <!-- Search form (tablet + desktop) -->
+      <form id="deskForm" role="search" action="/search" method="get" autocomplete="off" class="hidden md:flex flex-1 max-w-[528px] mx-auto">
+        <div class="relative w-full">
+          <input id="deskInput" name="q" type="search" placeholder="Search for products, brands..." aria-label="Search"
+                 class="w-full h-11 lg:h-[50px] rounded-full bg-white border border-stone-200 pl-6 pr-14 text-[15px] placeholder-stone-400 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30">
+          <button type="submit" aria-label="Search"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 lg:w-10 lg:h-10 rounded-full search-btn grid place-items-center hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            <i class="fa-solid fa-magnifying-glass text-sm " aria-hidden="true"></i>
+          </button>
+          <div id="deskSug" class="hidden absolute left-0 right-0 top-full mt-2 z-50 bg-white border border-stone-200 rounded-2xl shadow-lg px-4 py-2 max-h-[70vh] overflow-y-auto"></div>
+        </div>
+      </form>
 
-            <!-- Cart Sidebar -->
-            <div id="cart-sidebar" class="fixed top-0 right-0 w-80 h-full bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col">
-                <!-- Header -->
-                <div class="flex items-center justify-between p-4 border-b">
-                    <h2 class="text-lg font-bold text-black">Your Cart (<span id="cart-items-count">0</span>)</h2>
-                    <button id="close-cart" class="text-2xl font-bold text-black hover:text-red-600">&times;</button>
-                </div>
+      <!-- Actions -->
+      <nav aria-label="Account" class="flex items-center gap-0.5 sm:gap-3 lg:gap-6 text-sm">
+        <!-- Mobile: search popup trigger -->
+        <button id="searchBtn" aria-label="Open search" aria-haspopup="dialog"
+                class="md:hidden p-2 rounded-md hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+          <i class="fa-solid fa-magnifying-glass text-[22px]" aria-hidden="true"></i>
+        </button>
 
-                <!-- Cart Items -->
-                <div id="cart-items" class="flex-1 overflow-y-auto p-4 flex flex-col items-center justify-center text-black">
-                    <p class="text-black font-medium">Your cart is empty</p>
-                    <a href="{% url "product_list" %}">
-                    <button class="mt-4 px-4 py-2 bg-black text-white rounded font-semibold">Continue Shopping</button>
-                    </a>
-                  </div>
+        <a id="wishLink" href="/wishlist/" class="relative flex items-center gap-2 p-2 rounded-md hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+          <span class="relative"><i class="fa-regular fa-heart text-[22px]" aria-hidden="true"></i><span id="wishCount" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-white text-[10px] leading-[18px] text-center hidden">0</span></span>
+          <span class="hidden lg:inline">Wishlist</span>
+        </a>
 
-                <!-- Footer -->
-                <div id="cart-footer" class="p-4 border-t hidden">
-                    <div class="flex justify-between mb-3">
-                        <span class="font-bold text-black">Subtotal</span>
-                        <span id="cart-subtotal" class="font-bold text-black">$0.00</span>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="flex-1 py-2 bg-gray-200 rounded font-semibold text-black hover:bg-gray-300">View Cart</button>
-                        <button class="flex-1 py-2 bg-black text-white rounded font-semibold hover:bg-gray-800">Checkout</button>
-                    </div>
-                </div>
-            </div>
+        <button id="cartBtn" type="button" aria-haspopup="dialog" class="relative flex items-center gap-2 p-2 rounded-md hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+          <span class="relative"><i class="fa-solid fa-cart-shopping text-[22px]" aria-hidden="true"></i><span id="cartCount" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-white text-[10px] leading-[18px] text-center hidden">0</span></span>
+          <span class="hidden lg:inline">Cart</span>
+        </button>
 
-        <!-- Overlay -->
-        <div id="cart-overlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"></div>
-
-        <script>
-            const cartBtn = document.getElementById("cart-btn");
-            const cartSidebar = document.getElementById("cart-sidebar");
-            const closeCart = document.getElementById("close-cart");
-            const cartOverlay = document.getElementById("cart-overlay");
-            const cartItems = document.getElementById("cart-items");
-            const cartFooter = document.getElementById("cart-footer");
-            const cartCount = document.getElementById("cart-count");
-            const cartItemsCount = document.getElementById("cart-items-count");
-            const cartSubtotal = document.getElementById("cart-subtotal");
-
-            let cart = [];
-
-            // Open Cart
-            cartBtn.addEventListener("click", () => {
-                cartSidebar.classList.remove("translate-x-full");
-                cartOverlay.classList.remove("hidden");
-            });
-
-            // Close Cart
-            closeCart.addEventListener("click", () => {
-                cartSidebar.classList.add("translate-x-full");
-                cartOverlay.classList.add("hidden");
-            });
-            cartOverlay.addEventListener("click", () => {
-                cartSidebar.classList.add("translate-x-full");
-                cartOverlay.classList.add("hidden");
-            });
-
-            // Add Product Example Function
-            function addToCart(product) {
-                cart.push(product);
-                renderCart();
-            }
-
-            // Render Cart
-            function renderCart() {
-                if (cart.length === 0) {
-                    cartItems.innerHTML = `
-                        <div class="flex flex-col items-center justify-center text-gray-500 w-full h-full">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.6 8h13.2L17 13H7z" /></svg>
-                            <p>Your cart is empty</p>
-                            <button class="mt-4 px-4 py-2 bg-black text-white rounded">Continue Shopping</button>
-                        </div>`;
-                    cartFooter.classList.add("hidden");
-                } else {
-                    cartItems.innerHTML = cart.map((item, index) => `
-                        <div class="flex items-center justify-between mb-4">
-                            <img src="${item.image}" alt="${item.name}" class="h-16 w-16 rounded object-cover">
-                            <div class="flex-1 ml-3">
-                                <h4 class="font-semibold">${item.name}</h4>
-                                <p class="text-sm text-gray-500">Color: ${item.color}</p>
-                                <div class="flex items-center mt-1">
-                                    <button onclick="updateQty(${index}, -1)" class="px-2 border">-</button>
-                                    <span class="px-3">${item.qty}</span>
-                                    <button onclick="updateQty(${index}, 1)" class="px-2 border">+</button>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-end">
-                                <button onclick="removeItem(${index})" class="text-gray-400">&times;</button>
-                                <span class="mt-auto font-semibold">$${(item.price * item.qty).toFixed(2)}</span>
-                            </div>
-                        </div>
-                    `).join("");
-                    cartFooter.classList.remove("hidden");
-
-                    let subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-                    cartSubtotal.innerText = "$" + subtotal.toFixed(2);
-                }
-
-                cartCount.innerText = cart.length;
-                cartItemsCount.innerText = cart.length;
-            }
-
-            // Update Qty
-            function updateQty(index, change) {
-                cart[index].qty += change;
-                if (cart[index].qty <= 0) removeItem(index);
-                renderCart();
-            }
-
-            // Remove Item
-            function removeItem(index) {
-                cart.splice(index, 1);
-                renderCart();
-            }
-
-            // Example Product Add
-            // Call this function when clicking "Add to Cart" button on product card
-            // addToCart({ name: "Timelix Health Monitor", color: "White", price: 279.99, qty: 1, image: "watch.jpg" });
-        </script>
-
-               
-
-                <!-- Support Center -->
-                  <a href="tel:{{rs.phone}}">
-                    <div class=" flex flex-col items-center cursor-pointer">
-                      <i class="fa-solid fa-phone-office"></i>
-                        <img src="{% static '' %}assets/images/icons/call-chat-svgrepo-com.svg" class="h-8 h-6" alt="Support Center">
-                        <span>Support Center</span>
-                    </div>
-                  </a>
-
-
-                     <!-- Contact -->
-                  <a href="{% url "contactus" %}">
-                      <div class=" flex flex-col items-center cursor-pointer">
-                          <img src="{% static '' %}assets/images/icons/contact-women-talking-svgrepo-com.svg" class="h-8 h-6" alt="Support Center">
-                          <span>Contact</span>
-                      </div>
-                   </a> 
-
-                <!-- Search Icon -->
-                 <button id="openSearch" class="flex flex-col items-center cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="md:h-8 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
-                    </svg>
-                  <span>Search</span>
-                 </button>
-         </div>
+        <div id="userWrap" class="relative">
+          <button id="userBtn" type="button" aria-haspopup="menu" aria-expanded="false" class="flex items-center gap-2 p-2 rounded-md hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            <i class="fa-regular fa-user text-[22px] " aria-hidden="true"></i>
+            <span id="userLabel" class="hidden lg:inline">Login</span>
+          </button>
+          <div id="userMenu" role="menu" class="hidden absolute right-0 top-full mt-2 w-56 bg-white border border-stone-200 rounded-xl shadow-lg py-2 z-50 text-sm"></div>
         </div>
 
+        <!-- Welcome (large desktop) -->
+        <div class="hidden xl:block ml-6 pl-6 border-l border-stone-300/70 py-2">
+          <p class="text-[11px] tracking-wider text-clay uppercase font-medium">Welcome to</p>
+          <p class="uppercase font-serif text-lg font-semibold leading-tight">{{rs.title}}</p>
+        </div>
+      </nav>
+    </div>
+  </div>
 
-            <!-- Search Popup -->
-            <div id="searchPopup" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
-              <div class="bg-white p-4 rounded-lg shadow-lg w-11/12 max-w-md">
-                <div class="flex">
-                <input type="text" placeholder="Search products..."
-                    class="flex-1 border border-gray-300 rounded-l px-3 py-2 outline-none">
-                <button class="border border-l-0 border-gray-300 rounded-r px-4 bg-gray-100 hover:bg-gray-200">
-                    🔍
-                </button>
-                </div>
-                <button id="closeSearch" class="mt-3 text-sm text-red-500 hover:underline">Close</button>
+  <!-- CATEGORY STRIP: same on desktop, tablet and mobile (scrolls sideways when it doesn't fit) -->
+  <div id="strip" class="bg-strip border-b border-stone-200/60">
+   <div class="relative mx-auto max-w-7xl">
+    <button id="catPrev" type="button" aria-label="Previous categories"
+            class="hidden absolute left-0 top-0 bottom-0 z-10 w-10 sm:w-12 items-center justify-start pl-2 bg-gradient-to-r from-strip via-strip/90 to-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+      <span class="w-7 h-7 rounded-full bg-white border border-stone-200 grid place-items-center shadow-sm hover:border-gold">
+        <i class="fa-solid fa-chevron-left text-sm " aria-hidden="true"></i>
+      </span>
+    </button>
+    <button id="catNext" type="button" aria-label="Next categories"
+            class="hidden absolute right-0 top-0 bottom-0 z-10 w-10 sm:w-12 items-center justify-end pr-2 bg-gradient-to-l from-strip via-strip/90 to-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+      <span class="w-7 h-7 rounded-full bg-white border border-stone-200 grid place-items-center shadow-sm hover:border-gold">
+        <i class="fa-solid fa-chevron-right text-sm " aria-hidden="true"></i>
+      </span>
+    </button>
+    <ul id="catList" class="no-scrollbar scroll-smooth px-4 sm:px-8 h-12 lg:h-14 flex items-center gap-7 lg:gap-10 overflow-x-auto whitespace-nowrap text-sm lg:text-[15px]"></ul>
+   </div>
+  </div>
+
+  <!-- SUB-CATEGORY PANEL (one panel, content swaps per category; works on every screen size) -->
+  <div id="subPanel" class="hidden absolute left-0 right-0 top-full z-30 bg-white border-b border-stone-200 shadow-lg">
+    <div class="mx-auto max-w-7xl px-4 sm:px-8 py-5 lg:py-7 max-h-[70vh] overflow-y-auto overscroll-contain">
+      <div class="flex items-center justify-between mb-4">
+        <a id="subAll" href="#" class="font-serif text-xl lg:text-2xl font-semibold hover:text-gold"></a>
+        <button id="subClose" type="button" aria-label="Close sub-categories" class="lg:hidden p-2 -mr-2 rounded-md hover:bg-black/5">
+          <i class="fa-solid fa-xmark text-lg " aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="subGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-6"></div>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <div id="cartWrap" class="fixed inset-0 z-[60] invisible">
+    <div id="cartOverlay" class="absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300"></div>
+    <aside id="cartDrawer" role="dialog" aria-modal="true" aria-label="Shopping cart"
+           class="absolute right-0 inset-y-0 w-full max-w-md bg-cream shadow-2xl flex flex-col translate-x-full transition-transform duration-300">
+      <div class="flex items-center justify-between px-5 h-16 border-b border-stone-200/70 shrink-0">
+        <h2 id="cartTitle" class="font-serif text-xl font-semibold">Your cart</h2>
+        <button id="cartClose" type="button" aria-label="Close cart" class="p-2 -mr-2 rounded-md hover:bg-black/5">
+          <i class="fa-solid fa-xmark text-lg " aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul id="cartItems" class="flex-1 overflow-y-auto overscroll-contain px-5 divide-y divide-stone-200/70"></ul>
+      <div id="cartEmpty" class="hidden flex-1 grid place-items-center text-center px-8">
+        <div>
+          <p class="font-serif text-xl font-semibold mb-1">Your cart is empty</p>
+          <p class="text-sm text-clay mb-5">Add something you like and it will show up here.</p>
+          <button type="button" data-close-cart class="h-11 px-6 rounded-full bg-ink text-white text-sm">Continue shopping</button>
+        </div>
+      </div>
+      <div id="cartFooter" class="hidden border-t border-stone-200/70 p-5 shrink-0">
+        <div class="flex items-center justify-between mb-1"><span class="text-sm">Subtotal</span><span id="cartTotal" class="font-medium"></span></div>
+        <p class="text-xs text-clay mb-4">Shipping and taxes are calculated at checkout.</p>
+        <a href="/checkout/" class="h-12 rounded-full bg-ink text-white grid place-items-center text-sm font-medium">Go to checkout</a>
+        <button type="button" data-close-cart class="w-full mt-2 py-2 text-sm text-clay">Continue shopping</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- SEARCH SHEET (mobile) -->
+  <div id="searchModal" role="dialog" aria-modal="true" aria-label="Search" class="hidden fixed inset-0 z-50 md:hidden bg-cream flex-col">
+    <div class="flex items-center gap-2 px-3 h-16 border-b border-stone-200/70 shrink-0">
+      <form id="sheetForm" role="search" action="/search" method="get" class="relative flex-1">
+        <i class="fa-solid fa-magnifying-glass text-sm absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-stone-400 pointer-events-none" aria-hidden="true"></i>
+        <input id="modalInput" name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Search for products, brands..." aria-label="Search"
+               class="w-full h-11 rounded-full bg-white border border-stone-200 pl-11 pr-11 text-base placeholder-stone-400 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 [&::-webkit-search-cancel-button]:hidden">
+        <button id="sheetClear" type="button" aria-label="Clear" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full grid place-items-center text-stone-500 hover:bg-black/5">
+          <i class="fa-solid fa-xmark text-sm " aria-hidden="true"></i>
+        </button>
+      </form>
+      <button id="searchClose" type="button" class="px-2 py-2 text-sm font-medium text-ink">Cancel</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+      <!-- Suggestions while typing -->
+      <ul id="sugList" class="hidden divide-y divide-stone-200/70"></ul>
+      <p id="sugEmpty" class="hidden text-sm text-clay py-6 text-center">No suggestions. Press search to see all results.</p>
+
+      <!-- Default state -->
+      <div id="sheetDefault">
+        <section id="recentBox" class="hidden mb-7">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-serif text-lg font-semibold">Recent searches</h2>
+            <button id="recentClear" type="button" class="text-xs text-clay underline underline-offset-2">Clear all</button>
+          </div>
+          <ul id="recentList" class="divide-y divide-stone-200/70"></ul>
+        </section>
+
+        <section>
+          <h2 class="font-serif text-lg font-semibold mb-3">Popular searches</h2>
+          <div id="popList" class="flex flex-wrap gap-2"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- DYNAMIC CATEGORIES: data from context_processors.nav_categories (Category model) -->
+{{ nav_categories|json_script:"navCats" }}
+
+<script>
+  // ===== Mobile search sheet =====
+  const POPULAR = ['Handbags', 'Perfumes', 'Sneakers', 'Watches', 'Sunglasses', 'Gift sets', 'Wallets', 'Scarves'];
+  const modal = document.getElementById('searchModal');
+  const openBtn = document.getElementById('searchBtn');
+  const input = document.getElementById('modalInput');
+  const clearBtn = document.getElementById('sheetClear');
+  const sugList = document.getElementById('sugList');
+  const sugEmpty = document.getElementById('sugEmpty');
+  const defBox = document.getElementById('sheetDefault');
+  const recentBox = document.getElementById('recentBox');
+  const recentList = document.getElementById('recentList');
+  const popList = document.getElementById('popList');
+  const KEY = 'recentSearches';
+
+  const getRecent = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const setRecent = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 6))); } catch (e) {} };
+  const searchIcon = '<i class="fa-solid fa-magnifying-glass text-sm text-stone-400 shrink-0" aria-hidden="true"></i>';
+
+  function go(term) { input.value = term; saveRecent(term); document.getElementById('sheetForm').submit(); }
+  function saveRecent(term) {
+    term = term.trim(); if (!term) return;
+    setRecent([term, ...getRecent().filter(t => t.toLowerCase() !== term.toLowerCase())]);
+  }
+
+  function row(term, withHighlight) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'w-full flex items-center gap-3 py-3 text-left text-[15px]';
+    b.innerHTML = searchIcon;
+    const span = document.createElement('span');
+    const q = input.value.trim();
+    const i = withHighlight ? term.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    if (i >= 0) {
+      span.append(term.slice(0, i));
+      const m = document.createElement('strong'); m.className = 'font-semibold'; m.textContent = term.slice(i, i + q.length);
+      span.append(m, term.slice(i + q.length));
+    } else span.textContent = term;
+    b.append(span);
+    b.addEventListener('click', () => go(term));
+    li.append(b);
+    return li;
+  }
+
+  function renderDefault() {
+    const r = getRecent();
+    recentBox.classList.toggle('hidden', !r.length);
+    recentList.replaceChildren(...r.map(t => row(t, false)));
+    popList.replaceChildren(...POPULAR.map(t => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = t;
+      b.className = 'px-4 py-2 rounded-full bg-white border border-stone-200 text-sm hover:border-gold active:bg-stone-50';
+      b.addEventListener('click', () => go(t));
+      return b;
+    }));
+  }
+
+  function onType() {
+    const q = input.value.trim();
+    clearBtn.classList.toggle('hidden', !input.value);
+    defBox.classList.toggle('hidden', !!q);
+    sugList.classList.toggle('hidden', !q);
+    if (!q) { sugEmpty.classList.add('hidden'); return; }
+    const pool = [...new Set([...getRecent(), ...POPULAR])];
+    const hits = pool.filter(t => t.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
+    const prods = productHits(q);
+    sugList.replaceChildren(...hits.map(t => row(t, true)), ...prods.map(p => { const li = document.createElement('li'); li.append(prodRow(p, q)); return li; }));
+    sugEmpty.classList.toggle('hidden', hits.length + prods.length > 0);
+  }
+
+  function setSearch(open) {
+    modal.classList.toggle('hidden', !open);
+    modal.classList.toggle('flex', open);
+    document.body.classList.toggle('overflow-hidden', open);
+    if (open) { input.value = ''; renderDefault(); onType(); input.focus(); } else openBtn.focus();
+  }
+
+  openBtn.addEventListener('click', () => setSearch(true));
+  document.getElementById('searchClose').addEventListener('click', () => setSearch(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSearch(false); });
+  input.addEventListener('input', () => { clearBtn.classList.toggle('hidden', !input.value); clearTimeout(window.__mt); window.__mt = setTimeout(onType, 120); });
+  clearBtn.addEventListener('click', () => { input.value = ''; onType(); input.focus(); });
+  document.getElementById('recentClear').addEventListener('click', () => { setRecent([]); renderDefault(); });
+  document.getElementById('sheetForm').addEventListener('submit', () => saveRecent(input.value));
+  window.matchMedia('(min-width:768px)').addEventListener('change', (e) => { if (e.matches) setSearch(false); });
+
+  // ===== Categories + sub-categories (DYNAMIC from Django) =====
+  // Shape: [{ name, href, subs: [{ name, href, links: [{ name, href }] }] }]
+  // Fixed extra links (optional). Remove or edit freely.
+  const EXTRA_LEFT  = [{ name: 'New arrivals', href: '/new-arrivals/' }];
+  const EXTRA_RIGHT = [{ name: 'Sale', href: '/sale/' }];
+  const CATEGORIES = [
+    ...EXTRA_LEFT,
+    ...JSON.parse(document.getElementById('navCats').textContent),
+    ...EXTRA_RIGHT
+  ];
+
+  const catListEl = document.getElementById('catList');
+  const subPanel = document.getElementById('subPanel');
+  const subGrid = document.getElementById('subGrid');
+  const subAll = document.getElementById('subAll');
+  const headerEl = document.querySelector('header');
+  const chev = '<i class="fa-solid fa-chevron-down text-xs chev transition-transform" aria-hidden="true"></i>';
+  let openIdx = -1, closeTimer;
+
+  CATEGORIES.forEach((c, i) => {
+    const li = document.createElement('li');
+    if (i === 0) li.className = 'ml-auto';
+    if (i === CATEGORIES.length - 1) li.className = 'mr-auto';
+    const base = 'flex items-center gap-1 py-2 border-b border-transparent hover:border-gold';
+    if (c.subs) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.i = i; b.className = base + ' cat-btn';
+      b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'subPanel');
+      b.innerHTML = '<span></span>' + chev; b.firstChild.textContent = c.name;
+      b.addEventListener('click', () => toggleSub(i));
+      b.addEventListener('mouseenter', () => { if (hoverMode.matches) { clearTimeout(closeTimer); openSub(i); } });
+      li.append(b);
+    } else {
+      const a = document.createElement('a');
+      a.href = c.href; a.textContent = c.name; a.className = base;
+      a.addEventListener('mouseenter', () => { if (hoverMode.matches) closeSub(); });
+      li.append(a);
+    }
+    catListEl.append(li);
+  });
+
+  const hoverMode = window.matchMedia('(hover: hover) and (min-width: 1024px)');
+
+  function openSub(i) {
+    const c = CATEGORIES[i];
+    openIdx = i;
+    subAll.textContent = 'Shop all ' + c.name; subAll.href = c.href;
+    subGrid.replaceChildren(...c.subs.map(g => {
+      const col = document.createElement('div');
+      const h = document.createElement('h3');
+      h.className = 'text-sm font-semibold mb-2';
+      const ha = document.createElement('a');
+      ha.href = g.href; ha.textContent = g.name; ha.className = 'text-clay hover:text-gold';
+      h.append(ha);
+      const ul = document.createElement('ul'); ul.className = 'space-y-1.5';
+      g.links.forEach(l => {
+        const li = document.createElement('li'), a = document.createElement('a');
+        a.href = l.href; a.textContent = l.name; a.className = 'block py-1 text-[15px] hover:text-gold';
+        li.append(a); ul.append(li);
+      });
+      col.append(h, ul); return col;
+    }));
+    subPanel.classList.remove('hidden');
+    document.querySelectorAll('.cat-btn').forEach(b => {
+      const on = +b.dataset.i === i;
+      b.setAttribute('aria-expanded', on);
+      b.classList.toggle('border-gold', on);
+      b.querySelector('.chev').classList.toggle('rotate-180', on);
+    });
+    // keep the active category visible inside the scrolling strip
+    const active = document.querySelector('.cat-btn[aria-expanded="true"]');
+    if (active) active.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+  }
+  function closeSub() {
+    openIdx = -1;
+    subPanel.classList.add('hidden');
+    document.querySelectorAll('.cat-btn').forEach(b => {
+      b.setAttribute('aria-expanded', 'false'); b.classList.remove('border-gold');
+      b.querySelector('.chev').classList.remove('rotate-180');
+    });
+  }
+  const toggleSub = (i) => (openIdx === i ? closeSub() : openSub(i));
+
+  document.getElementById('subClose').addEventListener('click', closeSub);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSub(); });
+  document.addEventListener('click', (e) => { if (openIdx > -1 && !headerEl.contains(e.target)) closeSub(); });
+  headerEl.addEventListener('mouseleave', () => { if (hoverMode.matches) closeTimer = setTimeout(closeSub, 200); });
+  headerEl.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+
+  // Category strip: prev / next arrows (shown only when the list overflows)
+  const catList = document.getElementById('catList');
+  const catPrev = document.getElementById('catPrev');
+  const catNext = document.getElementById('catNext');
+  function updateCatArrows() {
+    const max = catList.scrollWidth - catList.clientWidth;
+    const overflow = max > 2;
+    catPrev.classList.toggle('hidden', !overflow || catList.scrollLeft <= 2);
+    catPrev.classList.toggle('flex', overflow && catList.scrollLeft > 2);
+    const showNext = overflow && catList.scrollLeft < max - 2;
+    catNext.classList.toggle('hidden', !showNext);
+    catNext.classList.toggle('flex', showNext);
+  }
+  const catStep = () => Math.max(160, catList.clientWidth * 0.6);
+  catPrev.addEventListener('click', () => catList.scrollBy({ left: -catStep(), behavior: 'smooth' }));
+  catNext.addEventListener('click', () => catList.scrollBy({ left: catStep(), behavior: 'smooth' }));
+  catList.addEventListener('scroll', updateCatArrows, { passive: true });
+  window.addEventListener('resize', updateCatArrows);
+  window.addEventListener('load', updateCatArrows);
+  updateCatArrows();
+
+  // ===== Shared helpers =====
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => '₹' + n.toLocaleString('en-IN');
+  const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  // Static sample products (swap with Django data later)
+  const PRODUCTS = [
+    { id: 1, name: 'Leather Tote Bag', cat: 'Handbags', price: 4999 },
+    { id: 2, name: 'Silk Scarf', cat: 'Scarves', price: 1899 },
+    { id: 3, name: 'Classic Chronograph Watch', cat: 'Watches', price: 8499 },
+    { id: 4, name: 'Aviator Sunglasses', cat: 'Sunglasses', price: 2499 },
+    { id: 5, name: 'Rose Oud Perfume', cat: 'Perfumes', price: 3299 },
+    { id: 6, name: 'White Leather Sneakers', cat: 'Sneakers', price: 3799 },
+    { id: 7, name: 'Card Holder Wallet', cat: 'Wallets', price: 1299 },
+    { id: 8, name: 'Luxe Gift Set', cat: 'Gift sets', price: 5499 }
+  ];
+
+  // ===== Live product suggestions (used by desktop dropdown + mobile sheet) =====
+  function productHits(q) {
+    const t = q.toLowerCase();
+    return PRODUCTS.filter((p) => (p.name + ' ' + p.cat).toLowerCase().includes(t)).slice(0, 4);
+  }
+  function hl(el, text, q) {
+    const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    if (i < 0) { el.textContent = text; return el; }
+    const m = document.createElement('strong'); m.className = 'font-semibold'; m.textContent = text.slice(i, i + q.length);
+    el.append(text.slice(0, i), m, text.slice(i + q.length)); return el;
+  }
+  function prodRow(p, q) {
+    const a = document.createElement('a');
+    a.href = '/product/' + p.id + '/'; a.className = 'flex items-center gap-3 py-2.5';
+    const tile = document.createElement('div');
+    tile.className = 'w-11 h-11 rounded-lg bg-cream border border-stone-200 grid place-items-center font-serif text-lg text-gold shrink-0';
+    tile.textContent = p.name[0];
+    const mid = document.createElement('div'); mid.className = 'flex-1 min-w-0';
+    const n = hl(document.createElement('p'), p.name, q); n.className = 'text-[15px] truncate';
+    const c = document.createElement('p'); c.className = 'text-xs text-clay'; c.textContent = p.cat;
+    mid.append(n, c);
+    const pr = document.createElement('span'); pr.className = 'text-sm font-medium'; pr.textContent = money(p.price);
+    a.append(tile, mid, pr); return a;
+  }
+
+  const deskInput = $('deskInput'), deskSug = $('deskSug'), deskForm = $('deskForm');
+  function renderDesk() {
+    const q = deskInput.value.trim();
+    if (!q) { deskSug.classList.add('hidden'); return; }
+    const terms = [...new Set([...getRecent(), ...POPULAR])].filter((t) => t.toLowerCase().includes(q.toLowerCase())).slice(0, 3);
+    const prods = productHits(q);
+    deskSug.replaceChildren();
+    terms.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'w-full flex items-center gap-3 py-2.5 text-left text-[15px]';
+      b.innerHTML = searchIcon; const sp = document.createElement('span'); hl(sp, t, q); b.append(sp);
+      b.addEventListener('click', () => { deskInput.value = t; saveRecent(t); deskForm.submit(); });
+      deskSug.append(b);
+    });
+    if (terms.length && prods.length) { const hr = document.createElement('hr'); hr.className = 'border-stone-200/70 my-1'; deskSug.append(hr); }
+    prods.forEach((p) => deskSug.append(prodRow(p, q)));
+    if (!terms.length && !prods.length) { const e = document.createElement('p'); e.className = 'text-sm text-clay py-4 text-center'; e.textContent = 'No suggestions. Press Enter to see all results.'; deskSug.append(e); }
+    deskSug.classList.remove('hidden');
+  }
+  let deskT;
+  deskInput.addEventListener('input', () => { clearTimeout(deskT); deskT = setTimeout(renderDesk, 150); });
+  deskInput.addEventListener('focus', renderDesk);
+  deskForm.addEventListener('submit', () => saveRecent(deskInput.value));
+  document.addEventListener('click', (e) => { if (!deskForm.contains(e.target)) deskSug.classList.add('hidden'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') deskSug.classList.add('hidden'); });
+
+  // ===== Cart + wishlist (saved in the browser for now) =====
+  let cart = load('cart', null) || [{ id: 1, qty: 1 }, { id: 5, qty: 2 }];   // demo items
+  let wish = load('wish', null) || [2, 4, 6];                                  // demo items
+  function setBadge(el, n) { el.textContent = n > 99 ? '99+' : n; el.classList.toggle('hidden', !n); }
+
+  function renderCart() {
+    const items = cart.map((c) => ({ ...PRODUCTS.find((p) => p.id === c.id), qty: c.qty })).filter((i) => i.name);
+    const count = items.reduce((a, i) => a + i.qty, 0);
+    setBadge($('cartCount'), count);
+    $('cartTitle').textContent = count ? 'Your cart (' + count + ')' : 'Your cart';
+    $('cartEmpty').classList.toggle('hidden', items.length > 0);
+    $('cartFooter').classList.toggle('hidden', !items.length);
+    $('cartItems').classList.toggle('hidden', !items.length);
+    $('cartTotal').textContent = money(items.reduce((a, i) => a + i.price * i.qty, 0));
+    $('cartItems').innerHTML = items.map((i) => `
+      <li class="py-4 flex gap-3">
+        <div class="w-16 h-16 rounded-lg bg-white border border-stone-200 grid place-items-center font-serif text-2xl text-gold shrink-0">${esc(i.name[0])}</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium truncate">${esc(i.name)}</p>
+          <p class="text-xs text-clay">${esc(i.cat)}</p>
+          <div class="mt-2 flex items-center justify-between">
+            <div class="flex items-center border border-stone-200 rounded-full bg-white">
+              <button type="button" data-act="dec" data-id="${i.id}" aria-label="Decrease quantity" class="w-8 h-8 grid place-items-center">−</button>
+              <span class="w-6 text-center text-sm">${i.qty}</span>
+              <button type="button" data-act="inc" data-id="${i.id}" aria-label="Increase quantity" class="w-8 h-8 grid place-items-center">+</button>
             </div>
-            </div>
+            <p class="text-sm font-medium">${money(i.price * i.qty)}</p>
+          </div>
+        </div>
+        <button type="button" data-act="del" data-id="${i.id}" aria-label="Remove ${esc(i.name)}" class="self-start p-1 text-stone-400 hover:text-ink">
+          <i class="fa-solid fa-xmark text-sm " aria-hidden="true"></i>
+        </button>
+      </li>`).join('');
+    save('cart', cart);
+  }
+  function renderWish() { setBadge($('wishCount'), wish.length); save('wish', wish); }
 
-                <!-- Main Navbar -->
-                <header class="bg-white shadow">
-                  <div class="max-w-7xl mx-auto px-4 lg:px-8 py-3 flex items-center justify-between">
-                      <!-- Left -->
-                        <div class="flex items-center gap-3">
-                          <button id="openMenu" type="button" class=" p-2 rounded hover:bg-gray-100">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                            </svg>
-                          </button>
+  $('cartItems').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = +b.dataset.id, it = cart.find((c) => c.id === id); if (!it) return;
+    if (b.dataset.act === 'inc') it.qty++;
+    if (b.dataset.act === 'dec') it.qty--;
+    if (b.dataset.act === 'del' || it.qty < 1) cart = cart.filter((c) => c.id !== id);
+    renderCart();
+  });
 
-                          <a href="/">
-                          <img src="{{rs.logo.url}}" alt="woodflix" class="h-9 hidden lg:block lg:h-16 rounded-lg">
-                          </a>
-                        </div>
+  let cartTimer;
+  function setCart(open) {
+    clearTimeout(cartTimer);
+    const w = $('cartWrap');
+    if (open) {
+      closeSub(); w.classList.remove('invisible');
+      requestAnimationFrame(() => { $('cartOverlay').classList.remove('opacity-0'); $('cartDrawer').classList.remove('translate-x-full'); });
+      document.body.classList.add('overflow-hidden'); $('cartClose').focus();
+    } else {
+      $('cartOverlay').classList.add('opacity-0'); $('cartDrawer').classList.add('translate-x-full');
+      cartTimer = setTimeout(() => w.classList.add('invisible'), 300);
+      document.body.classList.remove('overflow-hidden');
+    }
+  }
+  $('cartBtn').addEventListener('click', () => setCart(true));
+  $('cartClose').addEventListener('click', () => setCart(false));
+  $('cartOverlay').addEventListener('click', () => setCart(false));
+  document.querySelectorAll('[data-close-cart]').forEach((b) => b.addEventListener('click', () => setCart(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cartWrap').classList.contains('invisible')) { setCart(false); $('cartBtn').focus(); } });
 
-                      <!-- Search (desktop) -->
-                      <div class="hidden lg:flex flex-1 mx-6">
-                      <input class="flex-1 border rounded-l px-4 py-2 outline-none" placeholder="Search your products">
-                      <button class="border border-l-0 rounded-r px-3 bg-gray-100 hover:bg-gray-200">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                          <path fill-rule="evenodd" d="M12.9 14.32a8 8 0 111.414-1.414l4.243 4.243a1 1 0 01-1.414 1.414l-4.243-4.243z" clip-rule="evenodd"/>
-                          </svg>
-                      </button>
-                      </div> 
-                    <!-- Icons -->
-                    <div class="flex items-center gap-4 text-xs md:text-sm">
-                          <div class="flex flex-col items-center cursor-pointer">
-                            <a href="my_orders.html">
-                              <img src="{% static '' %}assets/images/icons/track.svg" class="h-7 md:h-8" alt="">
-                              </a>
-                              <span>Track</span>
-                          </div>
-                          <div class="flex flex-col items-center cursor-pointer">
-                            <a href="auth.html">
-                            <img src="{% static '' %}assets/images/icons/Sign in Sign up.svg" class="h-7 md:h-8" alt="">
-                            </a>
-                            <span>Sign in</span>
-                          </div>
-                          <div class="flex flex-col items-center cursor-pointer">
-                            <a href="wishlist.html">
-                              <img src="{% static '' %}assets/images/icons/Wishlist.svg" class="h-7 md:h-8" alt="">
-                          </a>
-                              <span>Wishlist</span>
-                          </div>
-                          <div class="flex flex-col items-center cursor-pointer">
-                            <a href="cart.html">
-                              <img src="{% static '' %}assets/images/icons/Cart.svg" class="h-7 md:h-8" alt="">
-                              </a>
-                              <span>Cart</span>
-                          </div>
+  // Use these from your product pages: Cart.add(3), Wishlist.toggle(3)
+  window.Cart = { add(id, qty = 1) { const it = cart.find((c) => c.id === id); if (it) it.qty += qty; else cart.push({ id, qty }); renderCart(); setCart(true); } };
+  window.Wishlist = { toggle(id) { wish = wish.includes(id) ? wish.filter((w) => w !== id) : [...wish, id]; renderWish(); } };
+  renderCart(); renderWish();
 
+  // ===== Login / user menu =====
+  let USER = null;   // logged out. When logged in, set e.g. { name: 'Alex' }  (try setUser({name:'Alex'}) in the console)
+  const userMenu = $('userMenu'), userBtn = $('userBtn');
+  const mi = 'block w-full text-left px-4 py-2.5 hover:bg-black/5';
+  function renderUser() {
+    $('userLabel').textContent = USER ? USER.name.split(' ')[0] : 'Login';
+    userMenu.innerHTML = (USER
+      ? `<p class="px-4 pb-2 mb-1 border-b border-stone-200/70 font-serif text-lg font-semibold truncate">Hi, ${esc(USER.name.split(' ')[0])}</p>
+         <a role="menuitem" href="/orders/" class="${mi}">My orders</a>
+         <a role="menuitem" href="/account/" class="${mi}">My account</a>
+         <a role="menuitem" href="/wishlist/" class="${mi}">Wishlist</a>`
+      : `<a role="menuitem" href="/login/" class="${mi} font-medium">Login</a>
+         <a role="menuitem" href="/register/" class="${mi}">Create account</a>`)
+      + (USER ? `<a role="menuitem" href="/logout/" class="${mi} border-t border-stone-200/70 mt-1">Logout</a>` : '');
+  }
+  function setUserMenu(open) { userMenu.classList.toggle('hidden', !open); userBtn.setAttribute('aria-expanded', open); }
+  userBtn.addEventListener('click', () => { closeSub(); setUserMenu(userMenu.classList.contains('hidden')); });
+  document.addEventListener('click', (e) => { if (!$('userWrap').contains(e.target)) setUserMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setUserMenu(false); });
+  window.setUser = (u) => { USER = u; renderUser(); };
+  renderUser();
 
+  // ===== Announcement bar =====
+  const MSGS = ['Free shipping on orders above ₹999', 'New season arrivals are here', 'Easy 7-day returns on every order'];
+  let msgI = 0;
+  try { if (sessionStorage.getItem('announceOff')) $('announce').remove(); } catch (e) {}
+  setInterval(() => { const t = $('announceText'); if (t) { msgI = (msgI + 1) % MSGS.length; t.textContent = MSGS[msgI]; } }, 4000);
+  $('announceClose').addEventListener('click', () => { $('announce').remove(); try { sessionStorage.setItem('announceOff', '1'); } catch (e) {} });
 
+  // ===== Scroll: shrink header, hide categories on scroll down, show on scroll up =====
+  let lastY = Math.max(0, window.scrollY);
+  let ticking = false;
+  let isShrunk = false;
+  let lockUntil = 0;
 
-                          <div class="flex items-center gap-4 bg-white p-4 rounded-xl shadow-md max-w-xs">
-                            <!-- Avatar -->
-                            <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-yellow-500">
-                              <img src="{% static '' %}assets/images/icons/avatar icon.png" alt="User Avatar" class="w-full h-full object-cover">
-                            </div>
+  function onScroll() {
+    const y = Math.max(0, window.scrollY);
+    const dy = y - lastY;
+    const now = performance.now();
 
-                            <!-- Welcome Text -->
-                            <div class="flex flex-col">
-                              <span class="text-gray-500 text-sm hidden lg:block ">Welcome To</span>
-                              <h1 class="text-lg font-semibold text-gray-800 hidden lg:block flex items-center gap-2">
-                              {{rs.title}}
-                                <i class="fa-solid fa-star text-yellow-400"></i> <!-- Optional icon -->
-                              </h1>
-                            </div>
-                          </div>
+    // 1. Hysteresis for announce bar + main bar shrink (prevents flicker at 60px)
+    if (!isShrunk && y > 120) {
+      isShrunk = true;
+      headerEl.classList.add('is-scrolled');
+      lockUntil = now + 280; // wait for CSS height transition to finish
+    } else if (isShrunk && y < 20) {
+      isShrunk = false;
+      headerEl.classList.remove('is-scrolled');
+      lockUntil = now + 280;
+    }
 
+    // 2. Hide/show category strip only when not mid-transition
+    if (now > lockUntil && Math.abs(dy) > 10) {
+      if (dy > 0 && y > 240 && openIdx === -1) {
+        headerEl.classList.add('strip-hidden');
+        lockUntil = now + 280;
+      } else if (dy < 0 || y <= 200) {
+        headerEl.classList.remove('strip-hidden');
+        lockUntil = now + 280;
+      }
+      lastY = y;
+    } else if (y <= 0) {
+      lastY = 0;
+    }
 
-                    </div>
-                  </div>
-                  </header>
+    ticking = false;
+  }
 
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(onScroll);
+    }
+  }, { passive: true });
 
-              <!-- Main Category Menu (left) -->
-              <aside id="menu" class="fixed inset-y-0 left-0 lg:w-50 w-[350px] bg-white z-50 transform -translate-x-full transition-transform duration-300 shadow-xl">
-                <div class="flex items-center justify-between p-4 border-b">
-                    <img src="{{rs.logo.url}}" alt="woodflix" class="h-20 w-32 rounded-lg">
-
-                  <button id="closeMenu" type="button" class="p-1 rounded hover:bg-gray-100">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                      <path fill-rule="evenodd" d="M10 8.586 6.293 4.879 4.879 6.293 8.586 10l-3.707 3.707 1.414 1.414L10 11.414l3.707 3.707 1.414-1.414L11.414 10l3.707-3.707-1.414-1.414L10 8.586z" clip-rule="evenodd"/>
-                    </svg>
-                  </button>
-                </div>
-
-                <div class="p-4 relative overflow-hidden">
-                  <input class="w-full border rounded px-3 py-2 mb-4" placeholder="Search products...">
-                    <div class="max-h-64 overflow-hidden transition-all duration-300" id="categoryList">
-
-                        <div id="categoryList">
-                        <nav class="space-y-3">
-                          <button class="catBtn w-full text-left py-2 border-b" data-target="living">Living</button>
-                          <button class="catBtn w-full text-left py-2 border-b" data-target="bedroom">Bedroom</button>
-                          <button class="catBtn w-full text-left py-2 border-b" data-target="dining">Dining Sets</button>
-                          <button class="catBtn w-full text-left py-2 border-b" data-target="office">Office Furniture</button>
-                          <button class="catBtn w-full text-left py-2 border-b" data-target="collections">Collections</button>
-
-                          <!-- Hidden categories -->
-                          <div id="extraCategories" class="hidden">
-                            <button class="catBtn w-full text-left py-2 border-b" data-target="outdoor">Outdoor</button>
-                            <button class="catBtn w-full text-left py-2 border-b" data-target="kitchen">Kitchen</button>
-                            <button class="catBtn w-full text-left py-2 border-b" data-target="decor">Decor</button>
-                            <button class="catBtn w-full text-left py-2 border-b" data-target="lighting">Lighting</button>
-                          </div>
-                        </nav>
-                      </div>
-
-                      <!-- Load More button -->
-                      <button id="loadMoreBtn" class="mt-3 text-teal-600 hover:underline">Load more...</button>
-
-                  <!-- Subcategory Shell INSIDE the menu (no gap) -->
-                  <section id="submenuShell" class="absolute top-0 right-0 h-full w-80 bg-white transform translate-x-full transition-transform duration-300 shadow-xl overflow-y-auto">
-                    <!-- LIVING -->
-                    <div id="panel-living" class="hidden">
-                      <div class="sticky top-0 bg-white p-4 border-b flex items-center gap-3">
-                        <button class="backBtn text-teal-700 flex items-center gap-1" type="button">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                          </svg>
-                          Back
-                        </button>
-                        <h4 class="text-lg font-semibold">Living</h4>
-                      </div>
-
-                      <div class="p-4 space-y-6">
-                        <div>
-                          <h5 class="font-semibold mb-2">Sofas</h5>
-                          <ul class="grid grid-cols-2 gap-3 text-sm">
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">2-Seater</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">3-Seater</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Recliner</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Sofa cum Bed</a></li>
-                          </ul>
-                        </div>
-
-                        <div>
-                          <h5 class="font-semibold mb-2">Chairs</h5>
-                          <ul class="grid grid-cols-2 gap-3 text-sm">
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Armchair</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Rocking Chair</a></li>
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- BEDROOM -->
-                    <div id="panel-bedroom" class="hidden">
-                      <div class="sticky top-0 bg-white p-4 border-b flex items-center gap-3">
-                        <button class="backBtn text-teal-700 flex items-center gap-1" type="button">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                          </svg>
-                          Back
-                        </button>
-                        <h4 class="text-lg font-semibold">Bedroom</h4>
-                      </div>
-
-                      <div class="p-4 space-y-6">
-                        <div>
-                          <h5 class="font-semibold mb-2">Beds</h5>
-                          <ul class="grid grid-cols-2 gap-3 text-sm">
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">King Size</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Queen Size</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Single Bed</a></li>
-                          </ul>
-                        </div>
-
-                        <div>
-                          <h5 class="font-semibold mb-2">Wardrobes</h5>
-                          <ul class="grid grid-cols-2 gap-3 text-sm">
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">2-Door</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">3-Door</a></li>
-                            <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Sliding Door</a></li>
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- DINING -->
-                    <div id="panel-dining" class="hidden">
-                      <div class="sticky top-0 bg-white p-4 border-b flex items-center gap-3">
-                        <button class="backBtn text-teal-700 flex items-center gap-1" type="button">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                          </svg>
-                          Back
-                        </button>
-                        <h4 class="text-lg font-semibold">Dining Sets</h4>
-                      </div>
-
-                      <div class="p-4 space-y-6">
-                        <ul class="grid grid-cols-2 gap-3 text-sm">
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">4-Seater</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">6-Seater</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">8-Seater</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Dining Tables</a></li>
-                        </ul>
-                      </div>
-                    </div>
-
-                    <!-- OFFICE -->
-                    <div id="panel-office" class="hidden">
-                      <div class="sticky top-0 bg-white p-4 border-b flex items-center gap-3">
-                        <button class="backBtn text-teal-700 flex items-center gap-1" type="button">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                          </svg>
-                          Back
-                        </button>
-                        <h4 class="text-lg font-semibold">Office Furniture</h4>
-                      </div>
-
-                      <div class="p-4 space-y-6">
-                        <ul class="grid grid-cols-2 gap-3 text-sm">
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Office Chairs</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Desks</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Conference Tables</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Filing Cabinets</a></li>
-                        </ul>
-                      </div>
-                    </div>
-
-                    <!-- COLLECTIONS -->
-                    <div id="panel-collections" class="hidden">
-                      <div class="sticky top-0 bg-white p-4 border-b flex items-center gap-3">
-                        <button class="backBtn text-teal-700 flex items-center gap-1" type="button">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                          </svg>
-                          Back
-                        </button>
-                        <h4 class="text-lg font-semibold">Collections</h4>
-                      </div>
-
-                      <div class="p-4 space-y-6">
-                        <ul class="grid grid-cols-2 gap-3 text-sm">
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Premium</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Budget</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">New Arrivals</a></li>
-                          <li><a href="#" class="block rounded border p-2 hover:bg-gray-50">Best Sellers</a></li>
-                        </ul>
-                      </div>
-                    </div>
-                  </section>
-                </div>
-              </aside>
-              <div id="overlay" class="fixed inset-0 bg-black/40 hidden z-40"></div>
-
-
-              <!-- PINCODE MODAL -->
-              <div id="pinModal" class="fixed inset-0 bg-black/50 hidden z-50">
-                <div class="bg-white max-w-sm mx-auto mt-28 rounded-xl shadow-xl p-6">
-                  <h3 class="text-lg font-semibold mb-4">Update delivery location</h3>
-                  <div>
-                    <label class="text-sm text-gray-600">Pincode</label>
-                    <input id="pinInput" class="w-full border rounded px-3 py-2" placeholder="6-digit pincode" maxlength="6" inputmode="numeric" pattern="[0-9]*">
-                  </div>
-                  <div class="mt-5 flex justify-end gap-2">
-                    <button id="cancelPin" type="button" class="px-4 py-2 rounded border hover:bg-gray-50">Cancel</button>
-                    <button id="savePin" type="button" class="px-4 py-2 rounded bg-teal-600 text-white hover:bg-teal-700">Save</button>
-                  </div>
-                </div>
-              </div>
-
-</header> 
-
-
-{% endfor %}
-<!-- NAVBAR END HERE -->
+</script>

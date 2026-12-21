@@ -1,5 +1,6 @@
 import admin_thumbnails
 from django.contrib import admin
+from django.contrib.admin.actions import delete_selected
 from mptt.admin import DraggableMPTTAdmin
 
 from product.models import (
@@ -59,6 +60,19 @@ class CategoryAdmin(DraggableMPTTAdmin):
     list_display_links = ('indented_title',)
     prepopulated_fields = {'slug': ('title',)}
     readonly_fields = ()  # ⚡ required for admin_thumbnails
+
+    # FIX: mptt's "delete selected" crashes on Django 6 (log_deletion removed,
+    # and DoesNotExist when parent + child are selected together).
+    # Use Django's own delete action instead; it handles cascades correctly.
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if 'delete_selected' in actions:
+            actions['delete_selected'] = (
+                delete_selected,
+                'delete_selected',
+                delete_selected.short_description,
+            )
+        return actions
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)

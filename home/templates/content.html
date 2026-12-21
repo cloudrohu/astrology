@@ -36,9 +36,16 @@
 
         <!-- Image -->
         <div class="relative h-48 sm:h-56 overflow-hidden">
+          {% if rs.image %}
           <img src="{{ rs.image.url }}" alt="{{ rs.title }}"
             class="w-full h-full object-cover hover:scale-110 transition-transform duration-500">
+            {% else %}
+             <img src="{{ rs.title }}" alt="{{ rs.title }}"
+              class="w-full h-full object-cover hover:scale-110 transition-transform duration-500">
+            {% endif %}
+
           <div
+          
             class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 flex items-center justify-center transition duration-500">
             <span class="text-white text-lg sm:text-xl font-semibold">View More</span>
           </div>
